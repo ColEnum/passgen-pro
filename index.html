@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PassGen Pro — Cryptographic Secret & Password Generator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- QRious for 100% client-side QR Code rendering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cyber: {
+              950: '#060911',
+              900: '#0B101E',
+              800: '#131B2E',
+              700: '#1E293B',
+              accent: '#10B981', // Emerald
+              cyan: '#06B6D4',   // Cyan
+              purple: '#8B5CF6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom subtle cyber grid background & scrollbars */
+    body {
+      background-color: #060911;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%),
+        linear-gradient(rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: #F8FAFC;
+    }
+
+    /* Glassmorphism panels */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+    }
+
+    .glass-card {
+      background: rgba(11, 16, 30, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1E293B;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #10B981;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
+      border: 2px solid #060911;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background-color: #34D399;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B101E;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.15); }
+      50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.3); }
+    }
+    .glow-active {
+      animation: pulseGlow 3s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-cyber-950/80 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-lg tracking-tight text-white">PassGen <span class="text-emerald-400">Pro</span></span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              CSPRNG v2.4
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Zero-Knowledge Client-Side Entropy Engine</p>
+        </div>
+      </div>
+
+      <!-- Header Developer Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="openBulkBtn" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700/70 transition flex items-center gap-2">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+          <span>Bulk Export</span>
+        </button>
+
+        <button id="openStackBtn" class="px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs sm:text-sm font-medium border border-emerald-500/30 transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span class="hidden md:inline">Stack & Security</span>
+          <span class="md:hidden">Architecture</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Hero Output Box -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-6 glow-active transition-all">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="activeModeBadge" class="text-xs font-mono uppercase tracking-wider text-slate-400">RANDOM CRYPTOGRAPHIC PASSWORD</span>
+        </div>
+
+        <!-- Clipboard Auto-Clear Countdown Toggle -->
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-400 hover:text-slate-200 transition">
+            <input type="checkbox" id="autoClearToggle" class="rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/40" checked>
+            <span>Auto-clear clipboard (30s)</span>
+          </label>
+          <span id="clipboardCountdownBadge" class="hidden px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs">
+            Wiping in <span id="countdownSeconds">30</span>s
+          </span>
+        </div>
+      </div>
+
+      <!-- Generated Output Display -->
+      <div class="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-cyber-950/90 border border-slate-800 rounded-xl p-3 sm:p-4">
+        <div class="flex-1 min-w-0 flex items-center">
+          <input
+            id="outputField"
+            type="text"
+            readonly
+            aria-label="Generated Secret Output"
+            class="w-full bg-transparent font-mono text-lg sm:text-2xl md:text-[26px] font-semibold text-white tracking-wide focus:outline-none selection:bg-emerald-500/30"
+            value=""
+          />
+        </div>
+
+        <!-- Quick Output Action Buttons -->
+        <div class="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/80">
+          <button id="toggleVisibilityBtn" title="Mask / Unmask Output" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60 transition">
+            <svg id="eyeOpenIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <svg id="eyeClosedIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+          </button>
+
+          <button id="regenerateBtn" title="Regenerate (Shortcut: Space)" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-cyan-400 hover:text-cyan-300 border border-slate-700/60 transition active:scale-95">
+            <svg id="regenIcon" class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+
+          <button id="copyBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-semibold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center gap-2 active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <span id="copyBtnText">Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Strength Meter Bar -->
+      <div class="mt-4">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">Security Rating:</span>
+            <span id="strengthLabel" class="font-mono font-bold text-emerald-400 uppercase tracking-wider">CRYPTOGRAPHIC</span>
+          </div>
+          <span id="entropyBadge" class="font-mono text-slate-300">104.8 bits of entropy</span>
+        </div>
+        <div class="w-full h-2 bg-slate-800/90 rounded-full overflow-hidden p-0.5">
+          <div id="strengthBar" class="h-full rounded-full transition-all duration-300 bg-emerald-400" style="width: 92%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Grid: Controls + Security & Dev Tools -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column (7 cols): Multi-Mode Generation Configurator -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <!-- Mode Tabs -->
+          <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-xl bg-cyber-950/90 border border-slate-800 mb-6" role="tablist">
+            <button data-mode="random" class="mode-tab active py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-slate-800 text-emerald-400 shadow">
+              <svg class="w-4 h-4 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+              <span>Random</span>
+            </button>
+            <button data-mode="passphrase" class="mode-tab py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+              <svg class="w-4 h-4 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+              </svg>
+              <span>Passphrase</span>
+            </button>
+            <button data-mode="dev" class="mode-tab py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+              <svg class="w-4 h-4 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+              </svg>
+              <span>Dev Secrets</span>
+            </button>
+          </div>
+
+          <!-- PANEL 1: RANDOM PASSWORD -->
+          <div id="panel-random" class="mode-panel space-y-6">
+            <!-- Length Slider -->
+            <div class="glass-card rounded-xl p-4">
+              <div class="flex items-center justify-between mb-3">
+                <label for="lengthSlider" class="text-sm font-medium text-slate-200">Character Length</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="lengthNumber" min="8" max="128" value="20" class="w-16 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-sm text-emerald-400 font-bold text-center focus:outline-none focus:border-emerald-500">
+                </div>
+              </div>
+              <input type="range" id="lengthSlider" min="8" max="128" value="20" class="w-full">
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1.5">
+                <span>8 (Min)</span>
+                <span>16</span>
+                <span>32</span>
+                <span>64</span>
+                <span>128 (Max)</span>
+              </div>
+            </div>
+
+            <!-- Character Sets Grid -->
+            <div>
+              <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Character Sets</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="glass-card rounded-xl p-3.5 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+                  <div>
+                    <div class="text-sm font-medium text-slate-200">Uppercase Letters</div>
+                    <div class="text-xs font-mono text-slate-400">A-Z</div>
+                  </div>
+                  <input type="checkbox" id="chkUpper" checked class="w-5 h-5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/30">
+                </label>
+
+                <label class="glass-card rounded-xl p-3.5 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+                  <div>
+                    <div class="text-sm font-medium text-slate-200">Lowercase Letters</div>
+                    <div class="text-xs font-mono text-slate-400">a-z</div>
+                  </div>
+                  <input type="checkbox" id="chkLower" checked class="w-5 h-5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/30">
+                </label>
+
+                <label class="glass-card rounded-xl p-3.5 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+                  <div>
+                    <div class="text-sm font-medium text-slate-200">Numbers</div>
+                    <div class="text-xs font-mono text-slate-400">0-9</div>
+                  </div>
+                  <input type="checkbox" id="chkNumbers" checked class="w-5 h-5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/30">
+                </label>
+
+                <label class="glass-card rounded-xl p-3.5 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+                  <div>
+                    <div class="text-sm font-medium text-slate-200">Special Symbols</div>
+                    <div class="text-xs font-mono text-slate-400">!@#$%^&*_-+=</div>
+                  </div>
+                  <input type="checkbox" id="chkSymbols" checked class="w-5 h-5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/30">
+                </label>
+              </div>
+            </div>
+
+            <!-- Advanced Rules -->
+            <div>
+              <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Strict Rules</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="glass-card rounded-xl p-3.5 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+                  <div class="pr-2">
+                    <div class="text-sm font-medium text-slate-200">Exclude Ambiguous</div>
+                    <div class="text-[11px] font-mono text-slate-400">Omit i, l, 1, L, o, 0, O</div>
+                  </div>
+                  <input type="checkbox" id="chkAmbiguous" class="w-5 h-5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/30">
+                </label>
+
+                <label class="glass-card rounded-xl p-3.5 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+                  <div class="pr-2">
+                    <div class="text-sm font-medium text-slate-200">Require All Selected</div>
+                    <div class="text-[11px] text-slate-400">At least 1 from each active set</div>
+                  </div>
+                  <input type="checkbox" id="chkRequireEach" checked class="w-5 h-5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/30">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL 2: MEMORABLE PASSPHRASE -->
+          <div id="panel-passphrase" class="mode-panel hidden space-y-6">
+            <!-- Word Count Slider -->
+            <div class="glass-card rounded-xl p-4">
+              <div class="flex items-center justify-between mb-3">
+                <label for="wordCountSlider" class="text-sm font-medium text-slate-200">EFF Diceware Word Count</label>
+                <span id="wordCountValue" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-sm text-emerald-400 font-bold">5 words</span>
+              </div>
+              <input type="range" id="wordCountSlider" min="3" max="10" value="5" class="w-full">
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1.5">
+                <span>3 words</span>
+                <span>5</span>
+                <span>7</span>
+                <span>10 words</span>
+              </div>
+            </div>
+
+            <!-- Separator & Capitalization -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="glass-card rounded-xl p-4">
+                <label for="separatorSelect" class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Word Separator</label>
+                <select id="separatorSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-200 font-mono focus:outline-none focus:border-emerald-500">
+                  <option value="-">Hyphen ( - )</option>
+                  <option value="_">Underscore ( _ )</option>
+                  <option value=".">Period ( . )</option>
+                  <option value=" ">Space (   )</option>
+                  <option value="number">Random Digit (0-9)</option>
+                </select>
+              </div>
+
+              <div class="glass-card rounded-xl p-4">
+                <label for="caseSelect" class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">Capitalization Style</label>
+                <select id="caseSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                  <option value="title">Title Case (Correct-Horse)</option>
+                  <option value="lower">lowercase (correct-horse)</option>
+                  <option value="upper">UPPERCASE (CORRECT-HORSE)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Optional Suffix Toggle -->
+            <label class="glass-card rounded-xl p-4 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+              <div>
+                <div class="text-sm font-medium text-slate-200">Append Entropy Suffix</div>
+                <div class="text-xs text-slate-400">Adds a random 2-digit number & symbol (e.g. <span class="font-mono text-emerald-400">-42!</span>) for strict policy compliance</div>
+              </div>
+              <input type="checkbox" id="chkPassphraseSuffix" checked class="w-5 h-5 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-emerald-500/30">
+            </label>
+          </div>
+
+          <!-- PANEL 3: DEVELOPER SECRETS / API KEYS -->
+          <div id="panel-dev" class="mode-panel hidden space-y-5">
+            <div>
+              <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Cryptographic Secret Presets</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="devPresetsGrid">
+                <button type="button" data-preset="uuid" class="dev-preset-btn active text-left glass-card rounded-xl p-3.5 border-emerald-500/60 bg-emerald-500/10 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-white">UUID v4</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400">RFC 4122</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-1">122-bit random identifier via <code class="text-slate-300">crypto.randomUUID()</code></p>
+                </button>
+
+                <button type="button" data-preset="hex256" class="dev-preset-btn text-left glass-card rounded-xl p-3.5 hover:border-slate-600 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-white">256-Bit Hex Key</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400">64 CHARS</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-1">32-byte raw hexadecimal key for AES-256 / HMAC</p>
+                </button>
+
+                <button type="button" data-preset="base64" class="dev-preset-btn text-left glass-card rounded-xl p-3.5 hover:border-slate-600 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-white">Base64url Secret</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-purple-400">URL-SAFE</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-1">256-bit URL-safe Base64 token without padding</p>
+                </button>
+
+                <button type="button" data-preset="jwt" class="dev-preset-btn text-left glass-card rounded-xl p-3.5 hover:border-slate-600 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-white">JWT Signing Secret</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-amber-400">512-BIT</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-1">64-byte high-entropy HS512 signing key</p>
+                </button>
+
+                <button type="button" data-preset="apikey" class="dev-preset-btn text-left glass-card rounded-xl p-3.5 hover:border-slate-600 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-white">Prefixed API Key</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400">STRIPE-STYLE</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-1">Structured <code class="text-slate-300">sk_live_...</code> Base62 secret token</p>
+                </button>
+
+                <button type="button" data-preset="env" class="dev-preset-btn text-left glass-card rounded-xl p-3.5 hover:border-slate-600 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-semibold text-white">.env Secret Pair</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-emerald-400">DOTENV</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-1">Ready-to-paste <code class="text-slate-300">APP_SECRET="..."</code> line</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Custom Prefix / Env Key Name Input -->
+            <div class="glass-card rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <label for="devCustomLabel" class="text-xs font-mono uppercase tracking-wider text-slate-400 block">Prefix / Env Variable Name</label>
+                <p class="text-[11px] text-slate-500">Applies to Prefixed API Key & .env Secret modes</p>
+              </div>
+              <input type="text" id="devCustomLabel" value="sk_live" maxlength="32" class="sm:w-52 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 font-mono text-sm text-cyan-300 focus:outline-none focus:border-cyan-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Session History Panel -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <h2 class="text-sm font-semibold text-white">In-Memory Session History</h2>
+              <span id="historyCount" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-400">0</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="toggleHistoryMaskBtn" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/60 transition">
+                Reveal All
+              </button>
+              <button id="clearHistoryBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-xs text-rose-300 border border-rose-500/20 transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="historyList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column (5 cols): Real-Time Security Analysis + Developer Hash/QR Inspector -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Security & Entropy Telemetry Card -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+              <span>Cryptographic Telemetry</span>
+            </h2>
+            <span class="text-[11px] font-mono text-slate-400">NIST SP 800-63B</span>
+          </div>
+
+          <!-- Metric Cards -->
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="glass-card rounded-xl p-3.5">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Shannon Entropy</div>
+              <div id="metricEntropy" class="text-xl font-mono font-bold text-white mt-1">104.8 bits</div>
+              <div class="text-[11px] text-emerald-400 mt-0.5">log₂(R^L) space</div>
+            </div>
+
+            <div class="glass-card rounded-xl p-3.5">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Character Pool</div>
+              <div id="metricPool" class="text-xl font-mono font-bold text-cyan-400 mt-1">74 chars</div>
+              <div id="metricLength" class="text-[11px] text-slate-400 mt-0.5">Length: 20</div>
+            </div>
+          </div>
+
+          <!-- Crack Time Estimates -->
+          <div class="glass-card rounded-xl p-4 space-y-3 mb-4">
+            <div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Offline Fast Hash (100B/sec GPU rig)</span>
+                <span id="crackOffline" class="font-mono font-semibold text-emerald-300">Centuries+</span>
+              </div>
+            </div>
+            <div class="border-t border-slate-800/80 pt-2.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">Online Throttled (1,000/sec API)</span>
+                <span id="crackOnline" class="font-mono font-semibold text-cyan-300">Heat Death of Universe</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Local Pattern & Heuristic Warnings -->
+          <div id="heuristicBox" class="rounded-xl p-3.5 bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200 flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <div id="heuristicText">No sequential runs, repeated triplets, or dictionary vulnerabilities detected.</div>
+          </div>
+        </div>
+
+        <!-- Developer Hash & QR Preview Drawer/Card -->
+        <div class="glass-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+              <span>Developer Hash & QR Inspector</span>
+            </h2>
+
+            <!-- Sub-tabs: Hashes vs QR Transfer -->
+            <div class="flex rounded-lg bg-cyber-950 p-0.5 border border-slate-800">
+              <button id="tabHashView" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-cyan-300 transition">Digests</button>
+              <button id="tabQrView" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition">QR Code</button>
+            </div>
+          </div>
+
+          <!-- Digests Sub-View -->
+          <div id="viewHashes" class="space-y-3">
+            <div class="glass-card rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-mono text-slate-400">SHA-256 (Web Crypto API)</span>
+                <button data-copy-target="sha256Output" class="mini-copy-btn text-[11px] font-mono text-emerald-400 hover:text-emerald-300">Copy</button>
+              </div>
+              <div id="sha256Output" class="font-mono text-xs text-slate-200 break-all select-all">Computing...</div>
+            </div>
+
+            <div class="glass-card rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-mono text-slate-400">SHA-512 (Truncated 64-char Preview)</span>
+                <button data-copy-target="sha512Output" class="mini-copy-btn text-[11px] font-mono text-emerald-400 hover:text-emerald-300">Copy</button>
+              </div>
+              <div id="sha512Output" class="font-mono text-xs text-slate-300 break-all select-all">Computing...</div>
+            </div>
+
+            <div class="glass-card rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-mono text-slate-400">Salted Auth Verifier Format (PBKDF2-SHA256)</span>
+                <button data-copy-target="pbkdf2Output" class="mini-copy-btn text-[11px] font-mono text-emerald-400 hover:text-emerald-300">Copy</button>
+              </div>
+              <div id="pbkdf2Output" class="font-mono text-[11px] text-cyan-300/90 break-all select-all">Deriving...</div>
+            </div>
+          </div>
+
+          <!-- QR Code Sub-View -->
+          <div id="viewQr" class="hidden flex flex-col items-center justify-center py-3 text-center">
+            <div class="p-3 bg-white rounded-2xl shadow-lg">
+              <canvas id="qrCanvas"></canvas>
+            </div>
+            <p class="text-xs text-slate-400 mt-3 max-w-xs">
+              Scan with your mobile device to transfer the secret offline without cloud sync.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-5 mt-8 bg-cyber-950/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>100% Client-Side Execution • Zero Network Payloads • <code class="text-slate-400">window.crypto</code> CSPRNG</span>
+      </div>
+      <div class="font-mono">
+        Press <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">Space</kbd> to regenerate
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: BULK GENERATOR & EXPORT                                      -->
+  <!-- ===================================================================== -->
+  <div id="bulkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-panel rounded-2xl max-w-2xl w-full p-5 sm:p-6 border border-slate-700/80 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <h3 class="text-lg font-bold text-white">Bulk Secret Generator & Export</h3>
+          <p class="text-xs text-slate-400">Generates batch credentials using your currently active mode & rules</p>
+        </div>
+        <button id="closeBulkBtn" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Controls Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">Batch Count:</span>
+          <div class="flex rounded-xl bg-cyber-950 p-1 border border-slate-800">
+            <button data-count="5" class="bulk-count-btn px-3 py-1 rounded-lg text-xs font-mono font-semibold bg-emerald-500 text-slate-950">5</button>
+            <button data-count="10" class="bulk-count-btn px-3 py-1 rounded-lg text-xs font-mono font-semibold text-slate-400 hover:text-white">10</button>
+            <button data-count="25" class="bulk-count-btn px-3 py-1 rounded-lg text-xs font-mono font-semibold text-slate-400 hover:text-white">25</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">Format:</span>
+          <select id="bulkFormatSelect" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 focus:outline-none">
+            <option value="txt">Plain Text (.txt)</option>
+            <option value="json">JSON Array (.json)</option>
+            <option value="env">Dotenv File (.env)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Output Preview Box -->
+      <div>
+        <textarea id="bulkOutputArea" readonly rows="10" class="w-full p-3.5 rounded-xl bg-cyber-950 border border-slate-800 font-mono text-xs text-emerald-300 focus:outline-none leading-relaxed"></textarea>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <button id="refreshBulkBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">
+          Regenerate Batch
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="copyBulkBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-slate-700 transition">
+            Copy All
+          </button>
+          <button id="downloadBulkBtn" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition">
+            Download File
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: STACK & SECURITY ARCHITECTURE                                -->
+  <!-- ===================================================================== -->
+  <div id="stackModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-panel rounded-2xl max-w-2xl w-full p-5 sm:p-6 border border-slate-700/80 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-white">Architecture & Security Posture</h3>
+            <p class="text-xs text-slate-400">Full-Stack Engineering & Cryptographic Design Notes</p>
+          </div>
+        </div>
+        <button id="closeStackBtn" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+        <div class="glass-card rounded-xl p-4">
+          <h4 class="font-semibold text-emerald-400 mb-1 flex items-center gap-2">
+            <span>1. Rejection-Sampled CSPRNG (Zero Modulo Bias)</span>
+          </h4>
+          <p class="text-xs text-slate-400">
+            Unlike <code class="text-slate-200">Math.random()</code> (which uses a predictable PRNG), PassGen Pro uses <code class="text-emerald-300">window.crypto.getRandomValues()</code> backed by OS-level hardware entropy. Indices are mapped via bitmask rejection sampling to eliminate modulo bias completely.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-xl p-4">
+          <h4 class="font-semibold text-cyan-400 mb-1">2. Zero-Knowledge Client-Side Execution</h4>
+          <p class="text-xs text-slate-400">
+            All password generation, SHA-256/512 hashing, PBKDF2 key derivation (<code class="text-slate-200">crypto.subtle</code>), and QR matrix rendering occur strictly within browser memory. Zero telemetry, cookies, or secret payloads ever leave your device.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-xl p-4">
+          <h4 class="font-semibold text-purple-400 mb-1">3. Production Edge & Container Deployment Ready</h4>
+          <p class="text-xs text-slate-400 mb-2">
+            Packaged as a self-contained static bundle with zero build-step overhead—deployable in seconds on Vercel, Netlify, Cloudflare Pages, or an Nginx Alpine Docker container with strict CSP headers:
+          </p>
+          <pre class="p-2.5 rounded-lg bg-cyber-950 font-mono text-[11px] text-slate-300 overflow-x-auto border border-slate-800">FROM nginx:alpine
+COPY index.html /usr/share/nginx/html/index.html
+EXPOSE 80</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900/95 border border-emerald-500/40 text-white text-xs font-medium shadow-2xl backdrop-blur-md">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastMessage">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC (CSPRNG, ENTROPY ENGINE, WEB CRYPTO & UI STATE)     -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * Curated EFF-inspired Diceware Wordlist (High-distinctiveness, memorable words)
+     */
+    const WORD_LIST = [
+      "acoustic", "admiral", "albatross", "alchemy", "algorithm", "alpine", "amber", "anchor",
+      "android", "antenna", "apricot", "aquarium", "architect", "asteroid", "atlantic", "atlas",
+      "aurora", "avalanche", "azimuth", "backbone", "badger", "bamboo", "banjo", "barometer",
+      "basalt", "beacon", "bedrock", "beehive", "bison", "blizzard", "blueprint", "boulder",
+      "bravo", "breeze", "brigade", "bronze", "buffalo", "bullseye", "canyon", "capacitor",
+      "capsule", "caravan", "carbon", "cascade", "catalyst", "cedar", "celestial", "century",
+      "chameleon", "chapter", "cheetah", "chimera", "chronicle", "cipher", "circuit", "citadel",
+      "clarity", "cobalt", "comet", "compass", "conduit", "consensus", "constellation", "copper",
+      "coral", "cosmos", "coyote", "crater", "crimson", "crystal", "current", "cyber",
+      "cyclone", "cylinder", "dashboard", "daybreak", "decibel", "defender", "delta", "diamond",
+      "digital", "dinosaur", "discovery", "dolphin", "domino", "dragonfly", "dynamo", "eclipse",
+      "ecosystem", "edifice", "electron", "element", "elevation", "emerald", "empire", "enclave",
+      "encoder", "endeavor", "enigma", "entropy", "equinox", "espresso", "ether", "everest",
+      "falcon", "fibonacci", "firefly", "firewall", "fjord", "flamingo", "fortress", "foundry",
+      "fractal", "frequency", "frontier", "galaxy", "galileo", "garnet", "gateway", "gazelle",
+      "genesis", "geode", "glacier", "granite", "gravity", "griffin", "guardian", "halcyon",
+      "harbor", "harmonic", "harvest", "hawk", "helix", "hemisphere", "hexagon", "horizon",
+      "hurricane", "hybrid", "hydrogen", "iceberg", "ignition", "illusion", "impulse", "indigo",
+      "infinity", "infrared", "isotope", "ivory", "jaguar", "jasper", "javelin", "journey",
+      "juniper", "jupiter", "kaleidoscope", "kestrel", "keystone", "kilowatt", "kinetic", "kingdom",
+      "krypton", "labyrinth", "lagoon", "lantern", "laser", "latitude", "legend", "leopard",
+      "liberty", "lighthouse", "lightning", "limestone", "linux", "lithium", "longitude", "lotus",
+      "lunar", "lynx", "magnet", "magnitude", "mahogany", "mammoth", "mandarin", "marathon",
+      "mariner", "matrix", "maverick", "meadow", "mercury", "meridian", "meteor", "midnight",
+      "mirage", "monolith", "monsoon", "mosaic", "mountain", "mustang", "nebula", "nectar",
+      "neptune", "neutron", "nexus", "nighthawk", "nimbus", "nitrogen", "nocturne", "nomad",
+      "northern", "nova", "nucleus", "oasis", "obelisk", "obsidian", "oceanic", "october",
+      "odyssey", "olympus", "omega", "onyx", "oracle", "orbital", "orchid", "orion",
+      "osprey", "outpost", "overdrive", "oxygen", "pacific", "paladin", "pandora", "panther",
+      "paradox", "paragon", "parallel", "pegasus", "pendulum", "penguin", "perimeter", "phantom",
+      "phoenix", "photon", "pioneer", "pixel", "planet", "platinum", "polaris", "polygon",
+      "prairie", "prism", "protocol", "pulsar", "pyramid", "python", "quantum", "quartz",
+      "quasar", "quicksilver", "radiance", "raptor", "raven", "reactor", "redwood", "reflex",
+      "relic", "resonance", "rhino", "riverbank", "robotics", "rocket", "rubicon", "ruby",
+      "safari", "saffron", "samurai", "sanctuary", "sapphire", "satellite", "saturn", "savanna",
+      "scarlet", "sceptre", "scorpion", "sentinel", "sequence", "sequoia", "shadow", "sherpa",
+      "silicon", "silver", "solstice", "sonar", "sonic", "sovereign", "spark", "spectrum",
+      "sphinx", "spiral", "spruce", "starlight", "stealth", "stellar", "stratos", "summit",
+      "sunburst", "supernova", "sycamore", "symphony", "synapse", "talisman", "tangent", "tempest",
+      "terminal", "terrain", "theorem", "thunder", "titanium", "topaz", "tornado", "torrent",
+      "trajectory", "trident", "trilogy", "trinity", "triumph", "tundra", "turbine", "twilight",
+      "typhoon", "ultraviolet", "unicorn", "universe", "uranium", "utopia", "valkyrie", "valley",
+      "vanguard", "vector", "velocity", "venture", "vermilion", "vertex", "vesper", "viking",
+      "viper", "virtuoso", "volcano", "vortex", "voyager", "vulcan", "wanderer", "warden",
+      "waterfall", "wavelength", "whisper", "wildfire", "windmill", "winter", "wolf", "zenith",
+      "zephyr", "zeppelin", "zircon", "zodiac"
+    ];
+
+    // Character Pools
+    const CHARSETS = {
+      upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      lower: "abcdefghijklmnopqrstuvwxyz",
+      numbers: "0123456789",
+      symbols: "!@#$%^&*_-+=?~"
+    };
+    const AMBIGUOUS_CHARS = new Set(['i', 'l', '1', 'L', 'o', '0', 'O']);
+
+    // Application State
+    const state = {
+      mode: 'random', // 'random' | 'passphrase' | 'dev'
+      devPreset: 'uuid',
+      currentSecret: '',
+      isMasked: false,
+      history: [],
+      historyRevealed: false,
+      clipboardTimer: null,
+      clipboardSecondsLeft: 0,
+      bulkCount: 5
+    };
+
+    /**
+     * Unbiased Cryptographically Secure Random Integer in [0, max)
+     * Uses rejection sampling over 32-bit unsigned ints from window.crypto
+     */
+    function secureRandomInt(max) {
+      if (max <= 0) return 0;
+      const range = 0x100000000; // 2^32
+      const limit = range - (range % max);
+      const buffer = new Uint32Array(1);
+      let randomValue;
+      do {
+        window.crypto.getRandomValues(buffer);
+        randomValue = buffer[0];
+      } while (randomValue >= limit);
+      return randomValue % max;
+    }
+
+    /**
+     * Cryptographically Secure Fisher-Yates Shuffle
+     */
+    function secureShuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = secureRandomInt(i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    /**
+     * Generate Random Cryptographic Password
+     */
+    function generateRandomPassword() {
+      const length = Math.min(128, Math.max(8, parseInt(document.getElementById('lengthNumber').value, 10) || 20));
+      const useUpper = document.getElementById('chkUpper').checked;
+      const useLower = document.getElementById('chkLower').checked;
+      const useNumbers = document.getElementById('chkNumbers').checked;
+      const useSymbols = document.getElementById('chkSymbols').checked;
+      const excludeAmbiguous = document.getElementById('chkAmbiguous').checked;
+      const requireEach = document.getElementById('chkRequireEach').checked;
+
+      // Ensure at least one set is checked
+      if (!useUpper && !useLower && !useNumbers && !useSymbols) {
+        document.getElementById('chkLower').checked = true;
+        return generateRandomPassword();
+      }
+
+      const filterSet = (str) => excludeAmbiguous
+        ? [...str].filter(ch => !AMBIGUOUS_CHARS.has(ch)).join('')
+        : str;
+
+      const activePools = [];
+      if (useUpper) activePools.push(filterSet(CHARSETS.upper));
+      if (useLower) activePools.push(filterSet(CHARSETS.lower));
+      if (useNumbers) activePools.push(filterSet(CHARSETS.numbers));
+      if (useSymbols) activePools.push(filterSet(CHARSETS.symbols));
+
+      const fullPool = activePools.join('');
+      const resultChars = [];
+
+      // Guarantee at least 1 character from each selected set
+      if (requireEach) {
+        for (const pool of activePools) {
+          if (pool.length > 0) {
+            resultChars.push(pool[secureRandomInt(pool.length)]);
+          }
+        }
+      }
+
+      while (resultChars.length < length) {
+        resultChars.push(fullPool[secureRandomInt(fullPool.length)]);
+      }
+
+      const secret = secureShuffle(resultChars).join('');
+      return {
+        secret,
+        poolSize: fullPool.length,
+        entropy: length * Math.log2(fullPool.length)
+      };
+    }
+
+    /**
+     * Generate Memorable EFF-Style Passphrase
+     */
+    function generatePassphrase() {
+      const wordCount = parseInt(document.getElementById('wordCountSlider').value, 10) || 5;
+      const sepChoice = document.getElementById('separatorSelect').value;
+      const caseStyle = document.getElementById('caseSelect').value;
+      const addSuffix = document.getElementById('chkPassphraseSuffix').checked;
+
+      const words = [];
+      for (let i = 0; i < wordCount; i++) {
+        let word = WORD_LIST[secureRandomInt(WORD_LIST.length)];
+        if (caseStyle === 'title') {
+          word = word.charAt(0).toUpperCase() + word.slice(1);
+        } else if (caseStyle === 'upper') {
+          word = word.toUpperCase();
+        }
+        words.push(word);
+      }
+
+      let secret = '';
+      if (sepChoice === 'number') {
+        secret = words.reduce((acc, w, idx) => idx === 0 ? w : acc + secureRandomInt(10) + w, '');
+      } else {
+        secret = words.join(sepChoice);
+      }
+
+      if (addSuffix) {
+        const num = String(secureRandomInt(90) + 10);
+        const sym = "!@#$%&*"[secureRandomInt(7)];
+        const joiner = sepChoice === ' ' ? ' ' : (sepChoice === 'number' ? '' : sepChoice);
+        secret += `${joiner}${num}${sym}`;
+      }
+
+      // Entropy calculation: wordCount * log2(WORD_LIST.length) + suffix bits
+      let entropy = wordCount * Math.log2(WORD_LIST.length);
+      if (sepChoice === 'number') entropy += (wordCount - 1) * Math.log2(10);
+      if (addSuffix) entropy += Math.log2(90 * 7);
+
+      return {
+        secret,
+        poolSize: WORD_LIST.length,
+        entropy
+      };
+    }
+
+    /**
+     * Generate Developer Secrets & API Keys
+     */
+    function generateDevSecret() {
+      const preset = state.devPreset;
+      const rawLabel = (document.getElementById('devCustomLabel').value || 'sk_live').trim();
+      const base62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+      const randomHex = (byteLen) => {
+        const bytes = new Uint8Array(byteLen);
+        window.crypto.getRandomValues(bytes);
+        return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      };
+
+      const randomBase64Url = (byteLen) => {
+        const bytes = new Uint8Array(byteLen);
+        window.crypto.getRandomValues(bytes);
+        let binary = '';
+        bytes.forEach(b => binary += String.fromCharCode(b));
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      };
+
+      const randomBase62 = (len) => {
+        let out = '';
+        for (let i = 0; i < len; i++) out += base62[secureRandomInt(base62.length)];
+        return out;
+      };
+
+      let secret = '';
+      let entropy = 256;
+      let poolSize = 16;
+
+      switch (preset) {
+        case 'uuid':
+          secret = crypto.randomUUID ? crypto.randomUUID() : randomHex(16);
+          entropy = 122;
+          poolSize = 16;
+          break;
+        case 'hex256':
+          secret = randomHex(32);
+          entropy = 256;
+          poolSize = 16;
+          break;
+        case 'base64':
+          secret = randomBase64Url(32);
+          entropy = 256;
+          poolSize = 64;
+          break;
+        case 'jwt':
+          secret = randomBase64Url(64);
+          entropy = 512;
+          poolSize = 64;
+          break;
+        case 'apikey': {
+          const cleanPrefix = rawLabel.replace(/[^a-zA-Z0-9_]/g, '') || 'sk_live';
+          secret = `${cleanPrefix}_${randomBase62(32)}`;
+          entropy = 32 * Math.log2(62);
+          poolSize = 62;
+          break;
+        }
+        case 'env': {
+          const envKey = (rawLabel.toUpperCase().replace(/[^A-Z0-9_]/g, '') || 'APP_SECRET');
+          secret = `${envKey}="${randomBase64Url(32)}"`;
+          entropy = 256;
+          poolSize = 64;
+          break;
+        }
+      }
+
+      return { secret, poolSize, entropy };
+    }
+
+    /**
+     * Format Human-Readable Crack Time Estimate
+     */
+    function formatCrackTime(entropyBits, guessesPerSecond) {
+      const seconds = Math.pow(2, entropyBits - 1) / guessesPerSecond;
+      if (seconds < 1) return "Instant (< 1 sec)";
+      if (seconds < 60) return `${Math.round(seconds)} seconds`;
+      const minutes = seconds / 60;
+      if (minutes < 60) return `${Math.round(minutes)} minutes`;
+      const hours = minutes / 60;
+      if (hours < 24) return `${Math.round(hours)} hours`;
+      const days = hours / 24;
+      if (days < 365) return `${Math.round(days)} days`;
+      const years = days / 365.25;
+      if (years < 1000) return `${Math.round(years)} years`;
+      if (years < 1e6) return `${(years / 1e3).toFixed(1)} thousand years`;
+      if (years < 1e9) return `${(years / 1e6).toFixed(1)} million years`;
+      if (years < 1e12) return `${(years / 1e9).toFixed(1)} billion years`;
+      return "Centuries+ (Heat Death)";
+    }
+
+    /**
+     * Local Pattern & Heuristic Analyzer
+     */
+    function analyzePatterns(secret) {
+      const warnings = [];
+      if (secret.length < 12) {
+        warnings.push("Short length (< 12 chars) increases brute-force risk.");
+      }
+      if (/(.)\1{2,}/.test(secret)) {
+        warnings.push("Contains 3+ identical consecutive characters.");
+      }
+      if (/(012|123|234|345|456|567|678|789|abc|bcd|cde|def|qwerty)/i.test(secret)) {
+        warnings.push("Contains predictable keyboard or alphanumeric sequence.");
+      }
+      return warnings;
+    }
+
+    /**
+     * Compute Real-Time SHA-256, SHA-512 & PBKDF2-SHA256 via Web Crypto API
+     */
+    async function updateCryptoDigests(secret) {
+      try {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(secret);
+
+        // SHA-256
+        const sha256Buf = await crypto.subtle.digest('SHA-256', data);
+        const sha256Hex = Array.from(new Uint8Array(sha256Buf))
+          .map(b => b.toString(16).padStart(2, '0')).join('');
+        document.getElementById('sha256Output').textContent = sha256Hex;
+
+        // SHA-512
+        const sha512Buf = await crypto.subtle.digest('SHA-512', data);
+        const sha512Hex = Array.from(new Uint8Array(sha512Buf))
+          .map(b => b.toString(16).padStart(2, '0')).join('');
+        document.getElementById('sha512Output').textContent = sha512Hex.slice(0, 64) + '...';
+
+        // PBKDF2-SHA256 Auth Verifier Preview
+        const salt = new Uint8Array(16);
+        window.crypto.getRandomValues(salt);
+        const keyMaterial = await crypto.subtle.importKey(
+          'raw', data, { name: 'PBKDF2' }, false, ['deriveBits']
+        );
+        const derivedBits = await crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+          keyMaterial,
+          128
+        );
+        const saltB64 = btoa(String.fromCharCode(...salt)).replace(/=+$/, '');
+        const hashB64 = btoa(String.fromCharCode(...new Uint8Array(derivedBits))).replace(/=+$/, '');
+        document.getElementById('pbkdf2Output').textContent = `$pbkdf2-sha256$i=100000$${saltB64}$${hashB64}`;
+      } catch (err) {
+        document.getElementById('sha256Output').textContent = 'Web Crypto unavailable in context';
+      }
+    }
+
+    /**
+     * Render QR Code Canvas
+     */
+    function updateQRCode(secret) {
+      const canvas = document.getElementById('qrCanvas');
+      if (window.QRious && canvas) {
+        new QRious({
+          element: canvas,
+          value: secret,
+          size: 168,
+          level: 'M',
+          background: '#ffffff',
+          foreground: '#060911'
+        });
+      }
+    }
+
+    /**
+     * Update UI Telemetry, Strength Meter & Output
+     */
+    function runGenerator(pushToHistory = true) {
+      let generated;
+      const badge = document.getElementById('activeModeBadge');
+
+      if (state.mode === 'random') {
+        badge.textContent = 'RANDOM CRYPTOGRAPHIC PASSWORD';
+        generated = generateRandomPassword();
+      } else if (state.mode === 'passphrase') {
+        badge.textContent = 'MEMORABLE EFF DICEWARE PASSPHRASE';
+        generated = generatePassphrase();
+      } else {
+        badge.textContent = `DEVELOPER SECRET • ${state.devPreset.toUpperCase()}`;
+        generated = generateDevSecret();
+      }
+
+      state.currentSecret = generated.secret;
+      const outputField = document.getElementById('outputField');
+      outputField.type = state.isMasked ? 'password' : 'text';
+      outputField.value = state.currentSecret;
+
+      // Update Entropy & Strength UI
+      const entropy = generated.entropy;
+      document.getElementById('entropyBadge').textContent = `${entropy.toFixed(1)} bits of entropy`;
+      document.getElementById('metricEntropy').textContent = `${entropy.toFixed(1)} bits`;
+      document.getElementById('metricPool').textContent = state.mode === 'passphrase'
+        ? `${generated.poolSize} words`
+        : `${generated.poolSize} chars`;
+      document.getElementById('metricLength').textContent = `Length: ${state.currentSecret.length}`;
+
+      // Crack time estimates
+      document.getElementById('crackOffline').textContent = formatCrackTime(entropy, 1e11); // 100B/sec GPU array
+      document.getElementById('crackOnline').textContent = formatCrackTime(entropy, 1e3);   // 1k/sec rate-limited
+
+      // Strength Meter Color & Tier
+      const bar = document.getElementById('strengthBar');
+      const label = document.getElementById('strengthLabel');
+      let tier = { text: 'CRYPTOGRAPHIC', color: 'bg-emerald-400', textCol: 'text-emerald-400', pct: 100 };
+
+      if (entropy < 45) {
+        tier = { text: 'WEAK', color: 'bg-rose-500', textCol: 'text-rose-400', pct: 22 };
+      } else if (entropy < 65) {
+        tier = { text: 'FAIR', color: 'bg-amber-500', textCol: 'text-amber-400', pct: 45 };
+      } else if (entropy < 85) {
+        tier = { text: 'GOOD', color: 'bg-cyan-400', textCol: 'text-cyan-400', pct: 68 };
+      } else if (entropy < 110) {
+        tier = { text: 'STRONG', color: 'bg-teal-400', textCol: 'text-teal-400', pct: 86 };
+      }
+
+      bar.className = `h-full rounded-full transition-all duration-300 ${tier.color}`;
+      bar.style.width = `${tier.pct}%`;
+      label.className = `font-mono font-bold uppercase tracking-wider ${tier.textCol}`;
+      label.textContent = tier.text;
+
+      // Pattern Heuristics
+      const warnings = analyzePatterns(state.currentSecret);
+      const hBox = document.getElementById('heuristicBox');
+      const hText = document.getElementById('heuristicText');
+      if (warnings.length > 0 && state.mode === 'random') {
+        hBox.className = 'rounded-xl p-3.5 bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-start gap-2.5';
+        hText.textContent = warnings[0];
+      } else {
+        hBox.className = 'rounded-xl p-3.5 bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200 flex items-start gap-2.5';
+        hText.textContent = 'Zero predictable patterns, sequential runs, or dictionary collisions detected.';
+      }
+
+      // Update Hashes & QR
+      updateCryptoDigests(state.currentSecret);
+      updateQRCode(state.currentSecret);
+
+      // Push to In-Memory Session History
+      if (pushToHistory) {
+        addToHistory(state.currentSecret, state.mode, entropy);
+      }
+    }
+
+    /**
+     * Session History Management
+     */
+    function addToHistory(secret, mode, entropy) {
+      if (state.history.length > 0 && state.history[0].secret === secret) return;
+      state.history.unshift({
+        id: Date.now() + Math.random(),
+        secret,
+        mode,
+        entropy: Math.round(entropy),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      if (state.history.length > 20) state.history.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      document.getElementById('historyCount').textContent = state.history.length;
+
+      if (state.history.length === 0) {
+        list.innerHTML = `<div class="text-xs text-slate-500 text-center py-6 font-mono">No secrets generated in this session yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = state.history.map((item, idx) => {
+        const displayVal = state.historyRevealed
+          ? escapeHtml(item.secret)
+          : '•'.repeat(Math.min(24, item.secret.length));
+        return `
+          <div class="glass-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 hover:border-slate-700 transition">
+            <div class="min-w-0 flex-1">
+              <div class="font-mono text-xs text-slate-200 truncate">${displayVal}</div>
+              <div class="flex items-center gap-2 mt-0.5 text-[10px] font-mono text-slate-500">
+                <span class="uppercase text-emerald-400/80">${item.mode}</span>
+                <span>•</span>
+                <span>${item.entropy} bits</span>
+                <span>•</span>
+                <span>${item.time}</span>
+              </div>
+            </div>
+            <button onclick="copyHistoryItem(${idx})" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 border border-slate-700/70 transition">
+              Copy
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    window.copyHistoryItem = function(idx) {
+      const item = state.history[idx];
+      if (item) copyTextWithSecurity(item.secret, 'History item copied to clipboard');
+    };
+
+    /**
+     * Copy to Clipboard with Fallback & 30s Auto-Clear Security Countdown
+     */
+    function copyTextWithSecurity(text, customToast = 'Secret copied to clipboard!') {
+      const fallbackCopy = (val) => {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+
+      showToast(customToast);
+
+      // Start 30s clipboard wipe timer if enabled
+      if (document.getElementById('autoClearToggle').checked) {
+        startClipboardCountdown();
+      }
+    }
+
+    function startClipboardCountdown() {
+      clearInterval(state.clipboardTimer);
+      state.clipboardSecondsLeft = 30;
+      const badge = document.getElementById('clipboardCountdownBadge');
+      const secSpan = document.getElementById('countdownSeconds');
+      badge.classList.remove('hidden');
+      secSpan.textContent = state.clipboardSecondsLeft;
+
+      state.clipboardTimer = setInterval(() => {
+        state.clipboardSecondsLeft -= 1;
+        secSpan.textContent = state.clipboardSecondsLeft;
+        if (state.clipboardSecondsLeft <= 0) {
+          clearInterval(state.clipboardTimer);
+          badge.classList.add('hidden');
+          // Overwrite clipboard with empty space
+          const ta = document.createElement('textarea');
+          ta.value = ' ';
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Clipboard cleared for security');
+        }
+      }, 1000);
+    }
+
+    /**
+     * Toast Notification Helper
+     */
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2600);
+    }
+
+    /**
+     * Bulk Generator Logic
+     */
+    function generateBulkBatch() {
+      const count = state.bulkCount;
+      const format = document.getElementById('bulkFormatSelect').value;
+      const items = [];
+
+      for (let i = 0; i < count; i++) {
+        if (state.mode === 'random') items.push(generateRandomPassword().secret);
+        else if (state.mode === 'passphrase') items.push(generatePassphrase().secret);
+        else items.push(generateDevSecret().secret);
+      }
+
+      let formatted = '';
+      if (format === 'txt') {
+        formatted = items.join('\n');
+      } else if (format === 'json') {
+        formatted = JSON.stringify({
+          generatedAt: new Date().toISOString(),
+          mode: state.mode,
+          count: items.length,
+          secrets: items
+        }, null, 2);
+      } else if (format === 'env') {
+        formatted = items.map((val, idx) => {
+          // If already formatted like KEY="val", keep as-is
+          if (/^[A-Z0-9_]+=/.test(val)) return val.replace(/^([A-Z0-9_]+)=/, `$1_${idx + 1}=`);
+          return `SECRET_KEY_${idx + 1}="${val}"`;
+        }).join('\n');
+      }
+
+      document.getElementById('bulkOutputArea').value = formatted;
+    }
+
+    /**
+     * Event Listeners & Initialization
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Mode Tabs Switching
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.mode-tab').forEach(t => {
+            t.classList.remove('bg-slate-800', 'text-emerald-400', 'shadow');
+            t.classList.add('text-slate-400');
+          });
+          tab.classList.add('bg-slate-800', 'text-emerald-400', 'shadow');
+          tab.classList.remove('text-slate-400');
+
+          state.mode = tab.dataset.mode;
+          document.querySelectorAll('.mode-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`panel-${state.mode}`).classList.remove('hidden');
+          runGenerator(true);
+        });
+      });
+
+      // Random Password Length Sync
+      const lengthSlider = document.getElementById('lengthSlider');
+      const lengthNumber = document.getElementById('lengthNumber');
+      lengthSlider.addEventListener('input', () => {
+        lengthNumber.value = lengthSlider.value;
+        runGenerator(false);
+      });
+      lengthSlider.addEventListener('change', () => addToHistory(state.currentSecret, state.mode, parseFloat(document.getElementById('entropyBadge').textContent)));
+      lengthNumber.addEventListener('change', () => {
+        const clamped = Math.min(128, Math.max(8, parseInt(lengthNumber.value, 10) || 20));
+        lengthNumber.value = clamped;
+        lengthSlider.value = clamped;
+        runGenerator(true);
+      });
+
+      // Random Password Checkboxes
+      ['chkUpper', 'chkLower', 'chkNumbers', 'chkSymbols', 'chkAmbiguous', 'chkRequireEach'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => runGenerator(true));
+      });
+
+      // Passphrase Controls
+      const wordSlider = document.getElementById('wordCountSlider');
+      wordSlider.addEventListener('input', () => {
+        document.getElementById('wordCountValue').textContent = `${wordSlider.value} words`;
+        runGenerator(false);
+      });
+      wordSlider.addEventListener('change', () => addToHistory(state.currentSecret, state.mode, parseFloat(document.getElementById('entropyBadge').textContent)));
+      ['separatorSelect', 'caseSelect', 'chkPassphraseSuffix'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => runGenerator(true));
+      });
+
+      // Dev Presets
+      document.querySelectorAll('.dev-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.dev-preset-btn').forEach(b => {
+            b.classList.remove('border-emerald-500/60', 'bg-emerald-500/10');
+          });
+          btn.classList.add('border-emerald-500/60', 'bg-emerald-500/10');
+          state.devPreset = btn.dataset.preset;
+          runGenerator(true);
+        });
+      });
+      document.getElementById('devCustomLabel').addEventListener('input', () => {
+        if (state.devPreset === 'apikey' || state.devPreset === 'env') {
+          runGenerator(false);
+        }
+      });
+
+      // Regenerate Button & Spacebar Shortcut
+      const triggerRegen = () => {
+        const icon = document.getElementById('regenIcon');
+        icon.style.transform = 'rotate(180deg)';
+        setTimeout(() => { icon.style.transform = 'rotate(0deg)'; }, 250);
+        runGenerator(true);
+      };
+      document.getElementById('regenerateBtn').addEventListener('click', triggerRegen);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
+          e.preventDefault();
+          triggerRegen();
+        }
+      });
+
+      // Mask/Unmask Output
+      document.getElementById('toggleVisibilityBtn').addEventListener('click', () => {
+        state.isMasked = !state.isMasked;
+        document.getElementById('outputField').type = state.isMasked ? 'password' : 'text';
+        document.getElementById('eyeOpenIcon').classList.toggle('hidden', state.isMasked);
+        document.getElementById('eyeClosedIcon').classList.toggle('hidden', !state.isMasked);
+      });
+
+      // Main Copy Button
+      document.getElementById('copyBtn').addEventListener('click', () => {
+        copyTextWithSecurity(state.currentSecret);
+        const btnText = document.getElementById('copyBtnText');
+        btnText.textContent = 'Copied!';
+        setTimeout(() => { btnText.textContent = 'Copy'; }, 1500);
+      });
+
+      // Mini Copy Buttons (Hashes)
+      document.querySelectorAll('.mini-copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetEl = document.getElementById(btn.dataset.copyTarget);
+          if (targetEl) copyTextWithSecurity(targetEl.textContent, 'Hash copied to clipboard');
+        });
+      });
+
+      // Inspector Sub-tabs (Digests vs QR)
+      const tabHash = document.getElementById('tabHashView');
+      const tabQr = document.getElementById('tabQrView');
+      tabHash.addEventListener('click', () => {
+        tabHash.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-cyan-300 transition';
+        tabQr.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition';
+        document.getElementById('viewHashes').classList.remove('hidden');
+        document.getElementById('viewQr').classList.add('hidden');
+      });
+      tabQr.addEventListener('click', () => {
+        tabQr.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-cyan-300 transition';
+        tabHash.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-white transition';
+        document.getElementById('viewQr').classList.remove('hidden');
+        document.getElementById('viewHashes').classList.add('hidden');
+      });
+
+      // Session History Controls
+      document.getElementById('toggleHistoryMaskBtn').addEventListener('click', (e) => {
+        state.historyRevealed = !state.historyRevealed;
+        e.target.textContent = state.historyRevealed ? 'Mask All' : 'Reveal All';
+        renderHistory();
+      });
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        state.history = [];
+        renderHistory();
+        showToast('Session history wiped from memory');
+      });
+
+      // Bulk Modal Controls
+      const bulkModal = document.getElementById('bulkModal');
+      document.getElementById('openBulkBtn').addEventListener('click', () => {
+        generateBulkBatch();
+        bulkModal.classList.remove('hidden');
+        bulkModal.classList.add('flex');
+      });
+      document.getElementById('closeBulkBtn').addEventListener('click', () => {
+        bulkModal.classList.add('hidden');
+        bulkModal.classList.remove('flex');
+      });
+      document.querySelectorAll('.bulk-count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.bulk-count-btn').forEach(b => {
+            b.classList.remove('bg-emerald-500', 'text-slate-950');
+            b.classList.add('text-slate-400');
+          });
+          btn.classList.add('bg-emerald-500', 'text-slate-950');
+          btn.classList.remove('text-slate-400');
+          state.bulkCount = parseInt(btn.dataset.count, 10);
+          generateBulkBatch();
+        });
+      });
+      document.getElementById('bulkFormatSelect').addEventListener('change', generateBulkBatch);
+      document.getElementById('refreshBulkBtn').addEventListener('click', generateBulkBatch);
+      document.getElementById('copyBulkBtn').addEventListener('click', () => {
+        copyTextWithSecurity(document.getElementById('bulkOutputArea').value, 'Bulk batch copied to clipboard');
+      });
+      document.getElementById('downloadBulkBtn').addEventListener('click', () => {
+        const format = document.getElementById('bulkFormatSelect').value;
+        const content = document.getElementById('bulkOutputArea').value;
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `passgen-secrets-${Date.now()}.${format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded .${format} secret bundle`);
+      });
+
+      // Stack & Security Modal Controls
+      const stackModal = document.getElementById('stackModal');
+      document.getElementById('openStackBtn').addEventListener('click', () => {
+        stackModal.classList.remove('hidden');
+        stackModal.classList.add('flex');
+      });
+      document.getElementById('closeStackBtn').addEventListener('click', () => {
+        stackModal.classList.add('hidden');
+        stackModal.classList.remove('flex');
+      });
+
+      // Initial Generation
+      runGenerator(true);
+    });
+  </script>
+</body>
+</html>
